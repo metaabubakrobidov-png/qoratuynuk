@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLACK HOLE EXPERIENCE 3D — Interaktiv Qora Tuynuk Simulyatori</title>
+
+  <!-- Google Fonts: Space Grotesk, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            void: '#03040A',
+            abyss: '#080D1C',
+            plasma: '#7B2CFF',
+            neon: '#00D9FF',
+            starlight: '#FFFFFF',
+          },
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            neonCyan: '0 0 18px rgba(0, 217, 255, 0.28)',
+            neonPurple: '0 0 22px rgba(123, 44, 255, 0.35)',
+            glass: '0 12px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Three.js & OrbitControls via Import Map (r128 compatible / Three ES modules) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- Custom Futuristic Space & Glassmorphism Styles (style.css equivalent) -->
+  <style>
+    :root {
+      --bg-void: #03040A;
+      --bg-abyss: #080D1C;
+      --accent-purple: #7B2CFF;
+      --accent-cyan: #00D9FF;
+      --text-primary: #FFFFFF;
+      --glass-bg: rgba(8, 13, 28, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(0, 217, 255, 0.35) rgba(3, 4, 10, 0.6);
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: rgba(3, 4, 10, 0.65);
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(0, 217, 255, 0.55), rgba(123, 44, 255, 0.55));
+      border-radius: 9999px;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-void);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Fullscreen WebGL Canvas Container */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 50%, #091026 0%, #03040A 72%, #010104 100%);
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: linear-gradient(155deg, rgba(12, 20, 44, 0.72) 0%, rgba(5, 8, 19, 0.82) 100%);
+      backdrop-filter: blur(18px) saturate(145%);
+      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+
+    .glass-subcard {
+      background: rgba(8, 13, 28, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: all 0.22s ease;
+    }
+
+    .glass-subcard:hover {
+      border-color: rgba(0, 217, 255, 0.35);
+      background: rgba(14, 23, 48, 0.76);
+    }
+
+    /* Neon Pill & Action Buttons */
+    .neon-btn {
+      position: relative;
+      background: rgba(8, 13, 28, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: #E2E8F0;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.22s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .neon-btn:hover {
+      border-color: rgba(0, 217, 255, 0.55);
+      color: #FFFFFF;
+      background: rgba(14, 24, 52, 0.9);
+      box-shadow: 0 0 16px rgba(0, 217, 255, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .neon-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .neon-btn.active {
+      background: linear-gradient(135deg, rgba(0, 217, 255, 0.22), rgba(123, 44, 255, 0.28));
+      border-color: #00D9FF;
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(0, 217, 255, 0.35), inset 0 0 10px rgba(123, 44, 255, 0.25);
+    }
+
+    /* Black Hole Type Preset Cards */
+    .preset-card {
+      position: relative;
+      background: rgba(8, 13, 28, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .preset-card:hover {
+      border-color: rgba(123, 44, 255, 0.55);
+      transform: translateY(-1px);
+      background: rgba(15, 23, 49, 0.8);
+    }
+
+    .preset-card.selected {
+      background: linear-gradient(135deg, rgba(123, 44, 255, 0.25) 0%, rgba(0, 217, 255, 0.16) 100%);
+      border-color: #00D9FF;
+      box-shadow: 0 0 22px rgba(0, 217, 255, 0.25), inset 0 0 14px rgba(123, 44, 255, 0.22);
+    }
+
+    /* Custom Futuristic Range Sliders */
+    input[type="range"].space-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+      position: relative;
+    }
+
+    input[type="range"].space-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #00D9FF 55%, #7B2CFF 100%);
+      border: 2px solid #03040A;
+      box-shadow: 0 0 12px rgba(0, 217, 255, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    input[type="range"].space-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      box-shadow: 0 0 16px rgba(0, 217, 255, 1), 0 0 24px rgba(123, 44, 255, 0.65);
+    }
+
+    input[type="range"].space-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #FFFFFF 0%, #00D9FF 55%, #7B2CFF 100%);
+      border: 2px solid #03040A;
+      box-shadow: 0 0 12px rgba(0, 217, 255, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    /* Subtle Pulse Indicator */
+    @keyframes pulseGlow {
+      0%, 100% {
+        opacity: 0.65;
+        transform: scale(1);
+      }
+      50% {
+        opacity: 1;
+        transform: scale(1.15);
+      }
+    }
+
+    .status-dot {
+      animation: pulseGlow 2.4s infinite ease-in-out;
+    }
+
+    /* Modal Backdrop Animation */
+    .modal-backdrop {
+      background: rgba(3, 4, 10, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Mobile Drawer Slide Behavior */
+    @media (max-width: 1023px) {
+      #control-sidebar {
+        transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #control-sidebar.drawer-closed {
+        transform: translateX(105%);
+      }
+      #control-sidebar.drawer-open {
+        transform: translateX(0);
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-void text-starlight antialiased selection:bg-neon/30 selection:text-white">
+  <!-- Fullscreen 3D WebGL Viewport -->
+  <div id="canvas-container" aria-label="3D Qora Tuynuk Simulyatsiyasi Sahnesi"></div>
+
+  <!-- Subtle Corner Ambient Vignette -->
+  <div class="pointer-events-none fixed inset-0 z-[2]" style="background: radial-gradient(circle at 42% 50%, transparent 45%, rgba(3, 4, 10, 0.55) 100%);"></div>
+
+  <!-- Top HUD Header Bar -->
+  <header class="fixed top-3 left-3 right-3 lg:right-[25.5rem] z-20 flex flex-wrap items-center justify-between gap-2.5 pointer-events-none">
+    <!-- Brand & Live Status -->
+    <div class="glass-panel pointer-events-auto flex items-center gap-3 rounded-2xl px-3.5 py-2.5">
+      <div class="relative flex h-9 w-9 items-center justify-center rounded-xl bg-abyss border border-neon/40 shadow-neonCyan">
+        <span class="h-4 w-4 rounded-full bg-void border border-neon/70 shadow-[0_0_10px_#00D9FF]"></span>
+        <span class="status-dot absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-neon shadow-[0_0_8px_#00D9FF]"></span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-white">
+            BLACK HOLE <span class="text-neon">EXPERIENCE</span> <span class="text-plasma">3D</span>
+          </h1>
+          <span class="hidden sm:inline-flex items-center rounded-full bg-neon/10 border border-neon/30 px-2 py-0.5 font-mono text-[10px] text-neon">
+            WEBGL / GLSL
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-300/80 hidden xs:block">
+          Interaktiv relativistik astrofizika va gravitatsion simulyator
+        </p>
+      </div>
+    </div>
+
+    <!-- Top Quick Actions: Info/Physics Modal & Mobile Panel Toggle -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <button
+        id="btn-physics-modal"
+        type="button"
+        class="neon-btn flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium"
+        title="Fizik hodisalar va arxitektura ma'lumotnomasi"
+      >
+        <svg class="h-4 w-4 text-neon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="hidden sm:inline">Fizika va Ma'lumot</span>
+      </button>
+
+      <button
+        id="btn-toggle-drawer"
+        type="button"
+        class="neon-btn lg:hidden flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold border-neon/40 text-neon"
+        aria-expanded="true"
+        aria-controls="control-sidebar"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>Boshqaruv</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Bottom Camera & Navigation Dock (Left/Center Viewport Area) -->
+  <nav
+    aria-label="3D Kamera Boshqaruvi"
+    class="fixed bottom-3 left-3 right-3 lg:right-[25.5rem] z-20 flex flex-col items-center gap-2 pointer-events-none"
+  >
+    <!-- Live Telemetry Strip Above Camera Dock -->
+    <div class="glass-panel pointer-events-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full px-4 py-1.5 text-[11px] font-mono text-slate-200">
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400">TUR:</span>
+        <span id="hud-bh-type" class="text-neon font-semibold">Yulduz massasidagi</span>
+      </div>
+      <span class="text-white/15">|</span>
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400">MASOFA:</span>
+        <span id="hud-cam-dist" class="text-white font-semibold">24.0 r</span>
+      </div>
+      <span class="text-white/15 hidden sm:inline">|</span>
+      <div class="hidden sm:flex items-center gap-1.5">
+        <span class="text-slate-400">SCHWARZSCHILD (Rₛ):</span>
+        <span id="hud-schwarzschild" class="text-plasma font-semibold">29.5 km</span>
+      </div>
+      <span class="text-white/15 hidden md:inline">|</span>
+      <div class="hidden md:flex items-center gap-1.5">
+        <span class="text-slate-400">FPS:</span>
+        <span id="hud-fps" class="text-emerald-400 font-semibold">60</span>
+      </div>
+    </div>
+
+    <!-- Main Camera & Scene Action Bar -->
+    <div class="glass-panel pointer-events-auto flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 rounded-2xl p-2 max-w-full">
+      <!-- Directional Views -->
+      <button id="cam-front" type="button" class="neon-btn rounded-xl px-2.5 py-2 text-xs font-medium" title="Old tomondan ko‘rish">
+        Old
+      </button>
+      <button id="cam-back" type="button" class="neon-btn rounded-xl px-2.5 py-2 text-xs font-medium" title="Orqa tomondan ko‘rish">
+        Orqa
+      </button>
+      <button id="cam-top" type="button" class="neon-btn rounded-xl px-2.5 py-2 text-xs font-medium" title="Yuqoridan ko‘rish">
+        Yuqori
+      </button>
+      <button id="cam-side" type="button" class="neon-btn rounded-xl px-2.5 py-2 text-xs font-medium" title="Yon tomondan ko‘rish">
+        Yon
+      </button>
+
+      <div class="hidden sm:block h-5 w-px bg-white/15 mx-0.5"></div>
+
+      <!-- Approach / Zoom Closer -->
+      <button id="cam-approach" type="button" class="neon-btn flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-neon" title="Qora tuynukka yaqinlashtirish">
+        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16zm0-11v6m-3-3h6" />
+        </svg>
+        <span>Yaqinlashtirish</span>
+      </button>
+
+      <!-- Auto Rotate Toggle -->
+      <button id="cam-autorotate" type="button" class="neon-btn active flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium" title="Avtomatik aylanishni yoqish/o‘chirish">
+        <svg class="h-3.5 w-3.5 text-neon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Avto-aylanish</span>
+      </button>
+
+      <!-- Reset View -->
+      <button id="cam-reset" type="button" class="neon-btn flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium" title="Boshlang‘ich holatga qaytarish">
+        <svg class="h-3.5 w-3.5 text-plasma" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8m0 0V3m0 5h5" />
+        </svg>
+        <span>Boshlang‘ich holat</span>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button id="btn-fullscreen" type="button" class="neon-btn flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium" title="To‘liq ekran rejimi">
+        <svg id="fullscreen-icon-expand" class="h-3.5 w-3.5 text-neon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span id="fullscreen-label">To‘liq ekran</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Right Simulation Control Panel Sidebar -->
+  <aside
+    id="control-sidebar"
+    class="drawer-open fixed top-3 right-3 bottom-3 w-[calc(100vw-1.5rem)] max-w-[380px] lg:w-[24rem] z-30 glass-panel rounded-3xl flex flex-col overflow-hidden"
+    aria-label="Simulyatsiya Boshqaruv Paneli"
+  >
+    <!-- Panel Header -->
+    <div class="flex items-center justify-between px-4 py-3.5 border-b border-white/10 bg-abyss/50">
+      <div class="flex items-center gap-2">
+        <span class="h-2.5 w-2.5 rounded-full bg-plasma shadow-[0_0_10px_#7B2CFF]"></span>
+        <h2 class="font-display text-sm font-bold tracking-wide uppercase text-white">
+          Simulyatsiya Boshqaruvi
+        </h2>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          id="btn-reset-params"
+          type="button"
+          class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-neon/50 hover:text-white transition"
+          title="Barcha parametrlarni standart holatga qaytarish"
+        >
+          Tiklash
+        </button>
+        <button
+          id="btn-close-drawer-mobile"
+          type="button"
+          class="lg:hidden rounded-lg border border-white/10 bg-white/5 p-1 text-slate-300 hover:text-white"
+          aria-label="Panelni yopish"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Controls Body -->
+    <div class="flex-1 overflow-y-auto px-4 py-3.5 space-y-5">
+      <!-- Section 1: Black Hole Types -->
+      <section aria-labelledby="bh-types-heading">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 id="bh-types-heading" class="font-display text-xs font-semibold uppercase tracking-wider text-neon">
+            Qora Tuynuk Turlari
+          </h3>
+          <span class="text-[10px] font-mono text-slate-400">4 MODEL</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2" id="bh-type-grid">
+          <button type="button" data-bh-type="stellar" class="preset-card selected rounded-xl p-2.5 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">Stellar Black Hole</span>
+              <span class="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FBBF24]"></span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-300/85 leading-snug">Yulduz massasidagi qora tuynuk</p>
+          </button>
+
+          <button type="button" data-bh-type="supermassive" class="preset-card rounded-xl p-2.5 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">Supermassive</span>
+              <span class="h-2 w-2 rounded-full bg-neon shadow-[0_0_8px_#00D9FF]"></span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-300/85 leading-snug">O‘ta ulkan qora tuynuk</p>
+          </button>
+
+          <button type="button" data-bh-type="intermediate" class="preset-card rounded-xl p-2.5 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">Intermediate</span>
+              <span class="h-2 w-2 rounded-full bg-plasma shadow-[0_0_8px_#7B2CFF]"></span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-300/85 leading-snug">Oraliq massali qora tuynuk</p>
+          </button>
+
+          <button type="button" data-bh-type="primordial" class="preset-card rounded-xl p-2.5 text-left">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">Primordial</span>
+              <span class="h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_#FB7185]"></span>
+            </div>
+            <p class="mt-0.5 text-[11px] text-slate-300/85 leading-snug">Ibtidoiy qora tuynuk modeli</p>
+          </button>
+        </div>
+
+        <!-- Dynamic Black Hole Type Scientific Telemetry & Explanation Card -->
+        <div id="bh-info-card" class="glass-subcard mt-3 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+            <span id="info-bh-title" class="font-display text-xs font-bold text-white">
+              Yulduz massasidagi qora tuynuk
+            </span>
+            <span id="info-bh-badge" class="rounded-md bg-plasma/20 border border-plasma/40 px-2 py-0.5 font-mono text-[10px] text-purple-200">
+              10 M☉
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+            <div class="rounded-lg bg-void/60 p-1.5 border border-white/5">
+              <div class="text-[9px] uppercase text-slate-400">Massa</div>
+              <div id="info-bh-mass" class="font-mono font-semibold text-neon truncate">10.0 M☉</div>
+            </div>
+            <div class="rounded-lg bg-void/60 p-1.5 border border-white/5">
+              <div class="text-[9px] uppercase text-slate-400">Radius (Rₛ)</div>
+              <div id="info-bh-radius" class="font-mono font-semibold text-white truncate">29.5 km</div>
+            </div>
+            <div class="rounded-lg bg-void/60 p-1.5 border border-white/5">
+              <div class="text-[9px] uppercase text-slate-400">Disk Harorati</div>
+              <div id="info-bh-temp" class="font-mono font-semibold text-amber-300 truncate">~10⁷ K</div>
+            </div>
+          </div>
+
+          <p id="info-bh-desc" class="text-[11.5px] leading-relaxed text-slate-300">
+            Katta massali yulduz yadrosining gravitatsion kollapsi natijasida hosil bo‘ladi. Yaqin atrofdagi gaz va yulduz moddasini yutib, yorqin rentgen akkretsion diski va kuchli magnit maydon hosil qiladi.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 2: 8 Live Simulation Sliders -->
+      <section aria-labelledby="sim-sliders-heading" class="space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 id="sim-sliders-heading" class="font-display text-xs font-semibold uppercase tracking-wider text-neon">
+            Fizik Parametrlar
+          </h3>
+          <span class="text-[10px] font-mono text-emerald-400">REAL-TIME</span>
+        </div>
+
+        <!-- 1. Qora tuynuk massasi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-mass" class="font-medium text-slate-200">Qora tuynuk massasi</label>
+            <span id="val-mass" class="font-mono text-neon font-semibold">1.00×</span>
+          </div>
+          <input id="slider-mass" type="range" min="0.4" max="2.5" step="0.02" value="1.0" class="space-slider" />
+        </div>
+
+        <!-- 2. Gravitatsiya kuchi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-gravity" class="font-medium text-slate-200">Gravitatsiya kuchi</label>
+            <span id="val-gravity" class="font-mono text-neon font-semibold">1.00g</span>
+          </div>
+          <input id="slider-gravity" type="range" min="0.2" max="2.6" step="0.02" value="1.0" class="space-slider" />
+        </div>
+
+        <!-- 3. Akkretsion disk tezligi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-disk-speed" class="font-medium text-slate-200">Akkretsion disk tezligi</label>
+            <span id="val-disk-speed" class="font-mono text-neon font-semibold">1.00×</span>
+          </div>
+          <input id="slider-disk-speed" type="range" min="0.0" max="3.0" step="0.05" value="1.0" class="space-slider" />
+        </div>
+
+        <!-- 4. Yorug'lik intensivligi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-luminosity" class="font-medium text-slate-200">Yorug‘lik intensivligi</label>
+            <span id="val-luminosity" class="font-mono text-neon font-semibold">1.15</span>
+          </div>
+          <input id="slider-luminosity" type="range" min="0.2" max="2.5" step="0.05" value="1.15" class="space-slider" />
+        </div>
+
+        <!-- 5. Zarrachalar soni -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-particles" class="font-medium text-slate-200">Zarrachalar soni</label>
+            <span id="val-particles" class="font-mono text-neon font-semibold">4 500</span>
+          </div>
+          <input id="slider-particles" type="range" min="500" max="10000" step="100" value="4500" class="space-slider" />
+        </div>
+
+        <!-- 6. Jet energiyasi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-jet-energy" class="font-medium text-slate-200">Jet energiyasi</label>
+            <span id="val-jet-energy" class="font-mono text-neon font-semibold">1.00</span>
+          </div>
+          <input id="slider-jet-energy" type="range" min="0.0" max="2.4" step="0.05" value="1.0" class="space-slider" />
+        </div>
+
+        <!-- 7. Kamera masofasi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-cam-distance" class="font-medium text-slate-200">Kamera masofasi</label>
+            <span id="val-cam-distance" class="font-mono text-neon font-semibold">24.0</span>
+          </div>
+          <input id="slider-cam-distance" type="range" min="6.5" max="65.0" step="0.5" value="24.0" class="space-slider" />
+        </div>
+
+        <!-- 8. Simulyatsiya tezligi -->
+        <div class="glass-subcard rounded-xl p-2.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <label for="slider-sim-speed" class="font-medium text-slate-200">Simulyatsiya tezligi</label>
+            <span id="val-sim-speed" class="font-mono text-neon font-semibold">1.00×</span>
+          </div>
+          <input id="slider-sim-speed" type="range" min="0.0" max="3.0" step="0.05" value="1.0" class="space-slider" />
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Physics & Architecture Reference Modal -->
+  <div
+    id="physics-modal"
+    class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 max-h-[88vh] overflow-y-auto space-y-4 border border-neon/25">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3">
+        <div>
+          <h2 id="modal-title" class="font-display text-lg font-bold text-white">
+            Qora Tuynuk Fizikasi va 3D Arxitektura
+          </h2>
+          <p class="text-xs text-slate-400">BLACK HOLE EXPERIENCE 3D — Ilmiy-interaktiv qo‘llanma</p>
+        </div>
+        <button
+          id="btn-close-modal"
+          type="button"
+          class="rounded-xl border border-white/15 bg-white/5 p-2 text-slate-300 hover:border-neon/60 hover:text-white transition"
+          aria-label="Oynani yopish"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-3 text-xs leading-relaxed text-slate-300">
+        <div class="glass-subcard rounded-2xl p-3.5 space-y-1.5">
+          <h3 class="font-display font-semibold text-neon">Hodisalar Gorizonti va Foton Sferasi</h3>
+          <p>
+            Schwarzschild radiusi (<span class="font-mono text-white">Rₛ = 2GM/c²</span>) ichida qochish tezligi yorug‘lik tezligidan oshadi. Atrofdagi foton sferasi esa yorug‘lik nurlarini egib, qora tuynuk atrofida yorqin halqa hosil qiladi.
+          </p>
+        </div>
+
+        <div class="glass-subcard rounded-2xl p-3.5 space-y-1.5">
+          <h3 class="font-display font-semibold text-plasma">Akkretsion Disk va Doppler Effekti</h3>
+          <p>
+            Maxsus GLSL shader yordamida diskdagi plazma oqimi, spiral turbulentlik va yaqinlashayotgan tomonning yorqinroq ko‘rinishi (Doppler kuchayishi) real vaqtda hisoblanadi.
+          </p>
+        </div>
+
+        <div class="glass-subcard rounded-2xl p-3.5 space-y-1.5">
+          <h3 class="font-display font-semibold text-amber-300">Gravitatsion Linzalanish</h3>
+          <p>
+            Qora tuynukning kuchli gravitatsion maydoni ortdagi yulduzlar va disk yorug‘ligini burib, o‘ziga xos optik halqa va yorug‘lik yutilishi effektini yaratadi.
+          </p>
+        </div>
+
+        <div class="glass-subcard rounded-2xl p-3.5 space-y-1.5">
+          <h3 class="font-display font-semibold text-cyan-300">Relativistik Qutbiy Jetlar</h3>
+          <p>
+            Qora tuynukning magnit maydon chiziqlari bo‘ylab yuqori va pastki qutblardan yorug‘lik tezligiga yaqin tezlikda ionlashgan plazma oqimlari otilib chiqadi.
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button
+          id="btn-modal-ok"
+          type="button"
+          class="rounded-xl bg-gradient-to-r from-plasma to-neon px-4 py-2 text-xs font-semibold text-void hover:opacity-95 transition"
+        >
+          Simulyatsiyaga qaytish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Three.js & Simulation Engine (script.js equivalent) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    /**
+     * BLACK HOLE EXPERIENCE 3D
+     * To'liq interaktiv 3D qora tuynuk simulyatori (Three.js + Custom GLSL Shaders + OrbitControls)
+     */
+
+    // =========================================================================
+    // 1. QORA TUYNUK TURLARI KONFIGURATSIYASI (O'ZBEKCHA ILMIY MA'LUMOTLAR)
+    // =========================================================================
+    const BLACK_HOLE_TYPES = {
+      stellar: {
+        id: 'stellar',
+        shortLabel: 'Yulduz massasidagi',
+        title: 'Yulduz massasidagi qora tuynuk',
+        badge: '10 M☉',
+        massText: '10.0 M☉',
+        radiusText: '29.5 km',
+        tempText: '~10⁷ K',
+        description:
+          'Katta massali yulduz yadrosining gravitatsion kollapsi natijasida hosil bo‘ladi. Yaqin atrofdagi gaz va yulduz moddasini yutib, yorqin rentgen akkretsion diski va kuchli magnit maydon hosil qiladi.',
+        // Vizual parametrlar
+        massMultiplier: 1.0,
+        gravityMultiplier: 1.05,
+        diskSpeedMultiplier: 1.15,
+        luminosityMultiplier: 1.2,
+        jetEnergyMultiplier: 1.05,
+        diskInnerColor: new THREE.Color('#E8F8FF'),
+        diskMidColor: new THREE.Color('#FF9E1B'),
+        diskOuterColor: new THREE.Color('#B81D24'),
+        jetColor: new THREE.Color('#00D9FF'),
+        lensingColor: new THREE.Color('#7B2CFF'),
+      },
+      supermassive: {
+        id: 'supermassive',
+        shortLabel: 'O‘ta ulkan',
+        title: 'O‘ta ulkan qora tuynuk (Supermassive)',
+        badge: '4.3×10⁶ M☉',
+        massText: '4.3×10⁶ M☉',
+        radiusText: '12.7 mln km',
+        tempText: '~10⁵–10⁶ K',
+        description:
+          'Galaktikalar markazida joylashgan ulkan gravitatsion markaz. O‘ta keng va ko‘p qatlamli akkretsion diskka, kuchli gravitatsion linzalanishga va galaktikalararo masofaga cho‘ziluvchi jetlarga ega.',
+        massMultiplier: 1.65,
+        gravityMultiplier: 1.55,
+        diskSpeedMultiplier: 0.72,
+        luminosityMultiplier: 1.45,
+        jetEnergyMultiplier: 1.5,
+        diskInnerColor: new THREE.Color('#FFF4D6'),
+        diskMidColor: new THREE.Color('#FF6A00'),
+        diskOuterColor: new THREE.Color('#7B2CFF'),
+        jetColor: new THREE.Color('#66E7FF'),
+        lensingColor: new THREE.Color('#00D9FF'),
+      },
+      intermediate: {
+        id: 'intermediate',
+        shortLabel: 'Oraliq massali',
+        title: 'Oraliq massali qora tuynuk (Intermediate)',
+        badge: '5×10³ M☉',
+        massText: '5,000 M☉',
+        radiusText: '14,750 km',
+        tempText: '~2×10⁶ K',
+        description:
+          'Yulduz massasidagi va o‘ta ulkan qora tuynuklar o‘rtasidagi kam uchraydigan bosqich. Sharikli yulduz to‘dalari va mitti galaktikalar markazida kuzatiladi.',
+        massMultiplier: 1.28,
+        gravityMultiplier: 1.25,
+        diskSpeedMultiplier: 1.0,
+        luminosityMultiplier: 1.1,
+        jetEnergyMultiplier: 0.9,
+        diskInnerColor: new THREE.Color('#D6F5FF'),
+        diskMidColor: new THREE.Color('#9D4EDD'),
+        diskOuterColor: new THREE.Color('#FF4D6D'),
+        jetColor: new THREE.Color('#A855F7'),
+        lensingColor: new THREE.Color('#7B2CFF'),
+      },
+      primordial: {
+        id: 'primordial',
+        shortLabel: 'Ibtidoiy',
+        title: 'Ibtidoiy qora tuynuk modeli (Primordial)',
+        badge: '10¹⁵ g (Nazariy)',
+        massText: '~10¹⁵ g',
+        radiusText: '~1.5 fm',
+        tempText: 'Hawking nuri',
+        description:
+          'Katta Portlashdan keyingi dastlabki soniyalarda yuqori zichlik tebranishlari natijasida paydo bo‘lgani taxmin qilinadigan nazariy model. Kvant effektlari va Hawking nurlanishi bilan bog‘liq o‘ziga xos dinamikaga ega.',
+        massMultiplier: 0.72,
+        gravityMultiplier: 1.85,
+        diskSpeedMultiplier: 1.8,
+        luminosityMultiplier: 1.35,
+        jetEnergyMultiplier: 0.65,
+        diskInnerColor: new THREE.Color('#FFFFFF'),
+        diskMidColor: new THREE.Color('#00D9FF'),
+        diskOuterColor: new THREE.Color('#7B2CFF'),
+        jetColor: new THREE.Color('#C084FC'),
+        lensingColor: new THREE.Color('#00D9FF'),
+      },
+    };
+
+    // =========================================================================
+    // 2. SIMULYATSIYA HOLATI (STATE)
+    // =========================================================================
+    const DEFAULT_PARAMS = {
+      type: 'stellar',
+      mass: 1.0,
+      gravity: 1.0,
+      diskSpeed: 1.0,
+      luminosity: 1.15,
+      particleCount: 4500,
+      jetEnergy: 1.0,
+      cameraDistance: 24.0,
+      simSpeed: 1.0,
+      autoRotate: true,
+    };
+
+    const state = { ...DEFAULT_PARAMS };
+
+    // =========================================================================
+    // 3. DOM ELEMENTLARINI BOG'LASH
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+
+    const ui = {
+      hudBhType: document.getElementById('hud-bh-type'),
+      hudCamDist: document.getElementById('hud-cam-dist'),
+      hudSchwarzschild: document.getElementById('hud-schwarzschild'),
+      hudFps: document.getElementById('hud-fps'),
+
+      infoTitle: document.getElementById('info-bh-title'),
+      infoBadge: document.getElementById('info-bh-badge'),
+      infoMass: document.getElementById('info-bh-mass'),
+      infoRadius: document.getElementById('info-bh-radius'),
+      infoTemp: document.getElementById('info-bh-temp'),
+      infoDesc: document.getElementById('info-bh-desc'),
+
+      typeButtons: Array.from(document.querySelectorAll('[data-bh-type]')),
+
+      sliders: {
+        mass: document.getElementById('slider-mass'),
+        gravity: document.getElementById('slider-gravity'),
+        diskSpeed: document.getElementById('slider-disk-speed'),
+        luminosity: document.getElementById('slider-luminosity'),
+        particles: document.getElementById('slider-particles'),
+        jetEnergy: document.getElementById('slider-jet-energy'),
+        camDistance: document.getElementById('slider-cam-distance'),
+        simSpeed: document.getElementById('slider-sim-speed'),
+      },
+
+      values: {
+        mass: document.getElementById('val-mass'),
+        gravity: document.getElementById('val-gravity'),
+        diskSpeed: document.getElementById('val-disk-speed'),
+        luminosity: document.getElementById('val-luminosity'),
+        particles: document.getElementById('val-particles'),
+        jetEnergy: document.getElementById('val-jet-energy'),
+        camDistance: document.getElementById('val-cam-distance'),
+        simSpeed: document.getElementById('val-sim-speed'),
+      },
+
+      camButtons: {
+        front: document.getElementById('cam-front'),
+        back: document.getElementById('cam-back'),
+        top: document.getElementById('cam-top'),
+        side: document.getElementById('cam-side'),
+        approach: document.getElementById('cam-approach'),
+        autoRotate: document.getElementById('cam-autorotate'),
+        reset: document.getElementById('cam-reset'),
+      },
+
+      btnFullscreen: document.getElementById('btn-fullscreen'),
+      fullscreenLabel: document.getElementById('fullscreen-label'),
+      btnResetParams: document.getElementById('btn-reset-params'),
+
+      sidebar: document.getElementById('control-sidebar'),
+      btnToggleDrawer: document.getElementById('btn-toggle-drawer'),
+      btnCloseDrawerMobile: document.getElementById('btn-close-drawer-mobile'),
+
+      physicsModal: document.getElementById('physics-modal'),
+      btnPhysicsModal: document.getElementById('btn-physics-modal'),
+      btnCloseModal: document.getElementById('btn-close-modal'),
+      btnModalOk: document.getElementById('btn-modal-ok'),
+    };
+
+    // =========================================================================
+    // 4. THREE.JS SAHNA, KAMERA, RENDERER VA ORBITCONTROLS
+    // =========================================================================
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x03040a, 0.0045);
+
+    const width = container.clientWidth || window.innerWidth;
+    const height = container.clientHeight || window.innerHeight;
+
+    const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 900);
+    camera.position.set(0, 6.2, state.cameraDistance);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: false,
+    });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.rotateSpeed = 0.78;
+    controls.zoomSpeed = 0.9;
+    controls.panSpeed = 0.75;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 120;
+    controls.autoRotate = state.autoRotate;
+    controls.autoRotateSpeed = 0.65;
+    controls.target.set(0, 0, 0);
+
+    // Kamera silliq harakatlanish maqsadi (preset tugmalar yoki slider uchun)
+    let cameraAnimTargetPos = null;
+    let cameraAnimTargetLook = new THREE.Vector3(0, 0, 0);
+    let isSyncingDistanceSlider = false;
+
+    function cancelCameraTransition() {
+      cameraAnimTargetPos = null;
+    }
+
+    controls.addEventListener('start', () => {
+      cancelCameraTransition();
+    });
+
+    // =========================================================================
+    // 5. QORA TUYNUK ASOSIY GURUHI VA FIZIK OBYEKTLAR
+    // =========================================================================
+    const blackHoleGroup = new THREE.Group();
+    scene.add(blackHoleGroup);
+
+    // 5A. Hodisalar Gorizonti (Event Horizon — mutlaq qora yadro)
+    const eventHorizonGeo = new THREE.SphereGeometry(2.15, 72, 72);
+    const eventHorizonMat = new THREE.MeshBasicMaterial({
+      color: 0x010103,
+    });
+    const eventHorizonMesh = new THREE.Mesh(eventHorizonGeo, eventHorizonMat);
+    blackHoleGroup.add(eventHorizonMesh);
+
+    // 5B. Foton Sferasi va Yorug'lik Yutilishi / Gravitatsion Linzalanish Shaderi
+    const lensingVertexShader = /* glsl */ `
+      varying vec3 vNormal;
+      varying vec3 vViewPosition;
+      varying vec3 vWorldPosition;
+
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPos.xyz;
+        vec4 mvPosition = viewMatrix * worldPos;
+        vViewPosition = -mvPosition.xyz;
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `;
+
+    const lensingFragmentShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uGravity;
+      uniform float uLuminosity;
+      uniform vec3 uLensingColor;
+      uniform vec3 uRimColor;
+
+      varying vec3 vNormal;
+      varying vec3 vViewPosition;
+      varying vec3 vWorldPosition;
+
+      // Silliq procedural shavqin
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+          u.y
+        );
+      }
+
+      void main() {
+        vec3 viewDir = normalize(vViewPosition);
+        vec3 n = normalize(vNormal);
+
+        // Markazdan chetga qarab Fresnel effekti
+        float ndotv = clamp(dot(n, viewDir), 0.0, 1.0);
+        float rim = pow(1.0 - ndotv, 2.8);
+        float innerCapture = smoothstep(0.55, 0.05, ndotv);
+
+        float angle = atan(vWorldPosition.y, vWorldPosition.x);
+        float swirl = noise(vec2(angle * 4.0 + uTime * 0.45, ndotv * 8.0 - uTime * 0.25));
+
+        // Foton halqasi va gravitatsion egilish nurlari
+        float photonRing = exp(-pow((ndotv - 0.23) * (10.0 + uGravity * 3.5), 2.0));
+        vec3 baseGlow = mix(uLensingColor, uRimColor, 0.5 + 0.5 * sin(angle * 3.0 - uTime * 1.4));
+
+        vec3 color = baseGlow * (rim * 1.25 + photonRing * 1.9 * uGravity) * (0.75 + 0.5 * swirl);
+        color += vec3(0.75, 0.95, 1.0) * photonRing * 0.65;
+
+        // Markazda yorug'lik yutilishini ta'kidlash
+        float alpha = clamp((rim * 0.52 + photonRing * 0.82) * uLuminosity * (0.75 + 0.25 * uGravity), 0.0, 0.95);
+        alpha *= (1.0 - innerCapture * 0.35);
+
+        gl_FragColor = vec4(color * uLuminosity, alpha);
+      }
+    `;
+
+    const lensingGeo = new THREE.SphereGeometry(2.65, 72, 72);
+    const lensingMat = new THREE.ShaderMaterial({
+      vertexShader: lensingVertexShader,
+      fragmentShader: lensingFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uGravity: { value: state.gravity },
+        uLuminosity: { value: state.luminosity },
+        uLensingColor: { value: BLACK_HOLE_TYPES.stellar.lensingColor.clone() },
+        uRimColor: { value: new THREE.Color('#00D9FF') },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+    });
+    const lensingMesh = new THREE.Mesh(lensingGeo, lensingMat);
+    blackHoleGroup.add(lensingMesh);
+
+    // Gravitatsion Linzalanish Vertikal/Optik Halo Halqasi (Lensed Disk Arcs)
+    const lensHaloVertexShader = /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vPos;
+      void main() {
+        vUv = uv;
+        vPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const lensHaloFragmentShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uGravity;
+      uniform float uLuminosity;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+
+      varying vec2 vUv;
+      varying vec3 vPos;
+
+      void main() {
+        // Halqa markaziga yaqinlik
+        vec2 centered = vUv * 2.0 - 1.0;
+        float r = length(centered);
+        float ringMask = smoothstep(0.45, 0.72, r) * (1.0 - smoothstep(0.74, 0.98, r));
+
+        float ang = atan(centered.y, centered.x);
+        float arcWave = 0.55 + 0.45 * sin(ang * 2.0 - uTime * 1.2) * cos(ang * 3.0 + uTime * 0.7);
+        float DopplerBoost = 0.75 + 0.35 * cos(ang - 0.6);
+
+        vec3 col = mix(uColorA, uColorB, 0.5 + 0.5 * sin(ang * 2.0 + uTime));
+        col += vec3(1.0, 0.92, 0.75) * pow(ringMask, 2.0) * 0.55;
+
+        float alpha = ringMask * arcWave * DopplerBoost * uLuminosity * (0.45 + 0.35 * uGravity);
+        gl_FragColor = vec4(col * uLuminosity, clamp(alpha, 0.0, 0.88));
+      }
+    `;
+
+    const lensHaloGeo = new THREE.PlaneGeometry(11.5, 11.5, 1, 1);
+    const lensHaloMat = new THREE.ShaderMaterial({
+      vertexShader: lensHaloVertexShader,
+      fragmentShader: lensHaloFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uGravity: { value: state.gravity },
+        uLuminosity: { value: state.luminosity },
+        uColorA: { value: new THREE.Color('#FF9E1B') },
+        uColorB: { value: new THREE.Color('#00D9FF') },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const lensHaloMesh = new THREE.Mesh(lensHaloGeo, lensHaloMat);
+    blackHoleGroup.add(lensHaloMesh);
+
+    // 5C. Akkretsion Disk — Custom GLSL Shader (Sariq, To'q sariq, Qizil, Ko'k/Oq plazma)
+    const diskVertexShader = /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vLocalPos;
+
+      void main() {
+        vUv = uv;
+        vLocalPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const diskFragmentShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uDiskSpeed;
+      uniform float uLuminosity;
+      uniform float uGravity;
+      uniform vec3 uInnerColor;
+      uniform vec3 uMidColor;
+      uniform vec3 uOuterColor;
+
+      varying vec2 vUv;
+      varying vec3 vLocalPos;
+
+      // Procedural 2D Hash & Value Noise
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+
+      float vnoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm(vec2 p) {
+        float val = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 5; i++) {
+          val += amp * vnoise(p);
+          p = p * 2.05 + vec2(1.7, -1.2);
+          amp *= 0.5;
+        }
+        return val;
+      }
+
+      void main() {
+        // Disk markazidan masofa (vLocalPos xy tekisligida)
+        float r = length(vLocalPos.xy);
+        float innerR = 2.45;
+        float outerR = 13.5;
+
+        if (r < innerR || r > outerR) discard;
+
+        // Normallashtirilgan radius [0..1]
+        float t = clamp((r - innerR) / (outerR - innerR), 0.0, 1.0);
+        float angle = atan(vLocalPos.y, vLocalPos.x);
+
+        // Keplercha ichki qism tezroq aylanadi
+        float angularVel = (2.4 / pow(max(r, 1.8), 0.75)) * uDiskSpeed;
+        float spiralAngle = angle + uTime * angularVel + (1.0 - t) * (4.5 + uGravity * 1.8);
+
+        // Spiral plazma tolalari va turbulentlik
+        float n1 = fbm(vec2(cos(spiralAngle) * (2.5 + t * 5.0) + uTime * 0.15, sin(spiralAngle) * (2.5 + t * 5.0) - t * 6.0));
+        float n2 = fbm(vec2(spiralAngle * 3.0 - uTime * 0.9, r * 2.4));
+        float rings = 0.55 + 0.45 * sin(r * 7.5 - uTime * 2.2 * uDiskSpeed + n1 * 4.5);
+
+        float plasmaDensity = mix(n1, n2, 0.55) * rings;
+
+        // Rang gradatsiyasi: Ichki qism (issiq ko'k/oq/sariq) -> O'rta (sariq/to'q sariq) -> Tashqi (to'q sariq/qizil)
+        vec3 hotBlueWhite = mix(vec3(0.45, 0.85, 1.0), uInnerColor, 0.65);
+        vec3 warmYellow = mix(vec3(1.0, 0.82, 0.25), uMidColor, 0.55);
+        vec3 crimsonOuter = mix(vec3(0.92, 0.18, 0.14), uOuterColor, 0.55);
+
+        vec3 col = mix(hotBlueWhite, warmYellow, smoothstep(0.02, 0.42, t));
+        col = mix(col, crimsonOuter, smoothstep(0.42, 0.95, t));
+
+        // Ichki eng issiq qismga qo'shimcha yorqinlik
+        float innerHotBoost = pow(1.0 - t, 2.4) * 1.35;
+        col += hotBlueWhite * innerHotBoost;
+
+        // Doppler beaming effekti (bir tomonda oqim bizga yo'nalganroq ko'rinadi)
+        float doppler = 0.72 + 0.38 * cos(angle - 0.85);
+
+        // Ichki va tashqi chekkalar silliq so'nishi
+        float innerFade = smoothstep(innerR, innerR + 0.55, r);
+        float outerFade = 1.0 - smoothstep(outerR - 3.2, outerR, r);
+        float alpha = innerFade * outerFade * (0.42 + 0.78 * plasmaDensity) * doppler;
+
+        vec3 finalColor = col * (0.65 + 1.15 * plasmaDensity) * doppler * uLuminosity;
+        gl_FragColor = vec4(finalColor, clamp(alpha * min(uLuminosity, 1.8), 0.0, 0.96));
+      }
+    `;
+
+    // Yuqori aniqlikdagi halqasimon disk geometriyasi
+    const diskGeo = new THREE.RingGeometry(2.45, 13.5, 160, 48);
+    const diskMat = new THREE.ShaderMaterial({
+      vertexShader: diskVertexShader,
+      fragmentShader: diskFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uDiskSpeed: { value: state.diskSpeed },
+        uLuminosity: { value: state.luminosity },
+        uGravity: { value: state.gravity },
+        uInnerColor: { value: BLACK_HOLE_TYPES.stellar.diskInnerColor.clone() },
+        uMidColor: { value: BLACK_HOLE_TYPES.stellar.diskMidColor.clone() },
+        uOuterColor: { value: BLACK_HOLE_TYPES.stellar.diskOuterColor.clone() },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const accretionDiskMesh = new THREE.Mesh(diskGeo, diskMat);
+    accretionDiskMesh.rotation.x = Math.PI / 2 - 0.14;
+    blackHoleGroup.add(accretionDiskMesh);
+
+    // 5D. Relativistik Qutbiy Jetlar (Yuqori va Pastki oqimlar)
+    const jetVertexShader = /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vPos;
+      void main() {
+        vUv = uv;
+        vPos = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `;
+
+    const jetFragmentShader = /* glsl */ `
+      uniform float uTime;
+      uniform float uJetEnergy;
+      uniform float uLuminosity;
+      uniform vec3 uJetColor;
+
+      varying vec2 vUv;
+      varying vec3 vPos;
+
+      float hash(float n) {
+        return fract(sin(n) * 43758.5453123);
+      }
+
+      float noise1D(float x) {
+        float i = floor(x);
+        float f = fract(x);
+        float u = f * f * (3.0 - 2.0 * f);
+        return mix(hash(i), hash(i + 1.0), u);
+      }
+
+      void main() {
+        // vUv.y: 0 -> yadro yaqinida, 1 -> uzoq uchida
+        float along = vUv.y;
+        float angle = atan(vPos.z, vPos.x);
+
+        // Yadro yonida kuchli, uzoqlashgan sari silliq so'nuvchi profil
+        float baseFade = smoothstep(0.0, 0.12, along) * pow(1.0 - along, 1.65);
+
+        // Tez harakatlanuvchi plazma impulslari
+        float streak1 = noise1D(along * 18.0 - uTime * 7.5 + sin(angle * 3.0) * 2.0);
+        float streak2 = noise1D(along * 34.0 - uTime * 12.0 + cos(angle * 5.0) * 2.5);
+        float helical = 0.65 + 0.35 * sin(along * 14.0 - uTime * 5.0 + angle * 2.0);
+
+        float beamIntensity = (0.45 + 0.75 * streak1 * streak2) * helical * baseFade;
+        vec3 col = mix(uJetColor, vec3(0.85, 0.96, 1.0), (1.0 - along) * 0.55);
+
+        float alpha = clamp(beamIntensity * uJetEnergy * 0.75 * min(uLuminosity, 1.8), 0.0, 0.92);
+        gl_FragColor = vec4(col * uLuminosity * (0.6 + uJetEnergy * 0.9), alpha);
+      }
+    `;
+
+    const jetGeo = new THREE.CylinderGeometry(0.14, 1.35, 16.0, 40, 24, true);
+    // Geometrik asosni pastki uchidan boshlab yuqoriga yo'naltiramiz
+    jetGeo.translate(0, 8.0, 0);
+
+    const jetMat = new THREE.ShaderMaterial({
+      vertexShader: jetVertexShader,
+      fragmentShader: jetFragmentShader,
+      uniforms: {
+        uTime: { value: 0 },
+        uJetEnergy: { value: state.jetEnergy },
+        uLuminosity: { value: state.luminosity },
+        uJetColor: { value: BLACK_HOLE_TYPES.stellar.jetColor.clone() },
+      },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const northJetMesh = new THREE.Mesh(jetGeo, jetMat);
+    northJetMesh.position.y = 1.6;
+    northJetMesh.rotation.z = -0.14;
+    blackHoleGroup.add(northJetMesh);
+
+    const southJetMesh = new THREE.Mesh(jetGeo, jetMat);
+    southJetMesh.position.y = -1.6;
+    southJetMesh.rotation.z = Math.PI - 0.14;
+    blackHoleGroup.add(southJetMesh);
+
+    // =========================================================================
+    // 6. DINAMIK ZARRACHALAR TIZIMI (ORBITAL & INFALLING PARTICLES)
+    // =========================================================================
+    const MAX_PARTICLES = 10000;
+    const particlePositions = new Float32Array(MAX_PARTICLES * 3);
+    const particleColors = new Float32Array(MAX_PARTICLES * 3);
+
+    // Har bir zarracha uchun orbital parametrlar
+    const particleMeta = new Array(MAX_PARTICLES);
+
+    const pColorInner = new THREE.Color('#00D9FF');
+    const pColorMid = new THREE.Color('#FFB703');
+    const pColorOuter = new THREE.Color('#7B2CFF');
+
+    function resetParticle(i, randomRadius = true) {
+      const radius = randomRadius
+        ? 3.1 + Math.pow(Math.random(), 0.75) * 16.5
+        : 12.0 + Math.random() * 9.0;
+      const theta = Math.random() * Math.PI * 2;
+      const ySpread = (Math.random() - 0.5) * (0.45 + radius * 0.08);
+      const speed = (1.6 / Math.pow(radius, 0.65)) * (0.75 + Math.random() * 0.5);
+      const infallRate = 0.08 + Math.random() * 0.22;
+
+      particleMeta[i] = {
+        radius,
+        theta,
+        y: ySpread,
+        speed,
+        infallRate,
+        phase: Math.random() * Math.PI * 2,
+      };
+
+      writeParticlePosition(i);
+    }
+
+    function writeParticlePosition(i) {
+      const m = particleMeta[i];
+      const tilt = -0.14;
+      const rawX = Math.cos(m.theta) * m.radius;
+      const rawZ = Math.sin(m.theta) * m.radius;
+      const rawY = m.y;
+
+      // Disk og'ishiga mos aylantirish
+      const rotX = rawX;
+      const rotY = rawY * Math.cos(tilt) - rawZ * Math.sin(tilt);
+      const rotZ = rawY * Math.sin(tilt) + rawZ * Math.cos(tilt);
+
+      particlePositions[i * 3] = rotX;
+      particlePositions[i * 3 + 1] = rotY;
+      particlePositions[i * 3 + 2] = rotZ;
+
+      const normR = THREE.MathUtils.clamp((m.radius - 2.6) / 16.5, 0, 1);
+      const c = new THREE.Color();
+      if (normR < 0.45) {
+        c.lerpColors(pColorInner, pColorMid, normR / 0.45);
+      } else {
+        c.lerpColors(pColorMid, pColorOuter, (normR - 0.45) / 0.55);
+      }
+
+      // Ichki qismda zarrachalar yorqinroq
+      const brightness = 1.25 - normR * 0.45;
+      particleColors[i * 3] = c.r * brightness;
+      particleColors[i * 3 + 1] = c.g * brightness;
+      particleColors[i * 3 + 2] = c.b * brightness;
+    }
+
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      resetParticle(i, true);
+    }
+
+    const particlesGeo = new THREE.BufferGeometry();
+    particlesGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    particlesGeo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+    particlesGeo.setDrawRange(0, state.particleCount);
+
+    const particlesMat = new THREE.PointsMaterial({
+      size: 0.13,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    const particleSystem = new THREE.Points(particlesGeo, particlesMat);
+    blackHoleGroup.add(particleSystem);
+
+    // =========================================================================
+    // 7. ATROF YULDUZLARI, TUMANLIKLAR VA GALAKTIKALAR (PROCEDURAL)
+    // =========================================================================
+    function createStarfieldAndGalaxies() {
+      const starCount = 4200;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+
+      const palette = [
+        new THREE.Color('#FFFFFF'),
+        new THREE.Color('#CFE9FF'),
+        new THREE.Color('#00D9FF'),
+        new THREE.Color('#7B2CFF'),
+        new THREE.Color('#FFE3A3'),
+      ];
+
+      for (let i = 0; i < starCount; i++) {
+        // Sferik keng kosmik taqsimot
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * 2.0 * Math.PI;
+        const phi = Math.acos(2.0 * v - 1.0);
+        const dist = 95 + Math.random() * 280;
+
+        positions[i * 3] = dist * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = dist * Math.cos(phi);
+        positions[i * 3 + 2] = dist * Math.sin(phi) * Math.sin(theta);
+
+        const col = palette[Math.floor(Math.random() * palette.length)];
+        const twinkle = 0.55 + Math.random() * 0.55;
+        colors[i * 3] = col.r * twinkle;
+        colors[i * 3 + 1] = col.g * twinkle;
+        colors[i * 3 + 2] = col.b * twinkle;
+      }
+
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const starMat = new THREE.PointsMaterial({
+        size: 0.85,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+      });
+
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      // Uzoqdagi spiral va elliptik galaktik klasterlar
+      const galaxyGroup = new THREE.Group();
+      const galaxyConfigs = [
+        { pos: [-85, 38, -135], scale: 14, rot: [0.6, 0.3, 0.2], colorA: 0x00d9ff, colorB: 0x7b2cff },
+        { pos: [110, -45, -160], scale: 18, rot: [-0.5, 0.8, 0.4], colorA: 0x7b2cff, colorB: 0xff9e1b },
+        { pos: [65, 72, 145], scale: 12, rot: [0.9, -0.4, 0.1], colorA: 0x00d9ff, colorB: 0xffffff },
+        { pos: [-125, -52, 95], scale: 15, rot: [-0.3, -0.7, 0.5], colorA: 0xc084fc, colorB: 0x00d9ff },
+      ];
+
+      galaxyConfigs.forEach((cfg) => {
+        const gCount = 450;
+        const gPos = new Float32Array(gCount * 3);
+        const gCol = new Float32Array(gCount * 3);
+        const cA = new THREE.Color(cfg.colorA);
+        const cB = new THREE.Color(cfg.colorB);
+
+        for (let i = 0; i < gCount; i++) {
+          const arm = i % 2 === 0 ? 0 : Math.PI;
+          const dist = Math.pow(Math.random(), 0.7) * cfg.scale;
+          const spin = dist * 0.42 + arm + (Math.random() - 0.5) * 0.55;
+
+          gPos[i * 3] = Math.cos(spin) * dist;
+          gPos[i * 3 + 1] = (Math.random() - 0.5) * (cfg.scale * 0.14);
+          gPos[i * 3 + 2] = Math.sin(spin) * dist;
+
+          const mixed = cA.clone().lerp(cB, Math.min(dist / cfg.scale, 1));
+          gCol[i * 3] = mixed.r;
+          gCol[i * 3 + 1] = mixed.g;
+          gCol[i * 3 + 2] = mixed.b;
+        }
+
+        const gGeo = new THREE.BufferGeometry();
+        gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+        gGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+
+        const gMat = new THREE.PointsMaterial({
+          size: 0.65,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+
+        const galMesh = new THREE.Points(gGeo, gMat);
+        galMesh.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+        galMesh.rotation.set(cfg.rot[0], cfg.rot[1], cfg.rot[2]);
+        galaxyGroup.add(galMesh);
+      });
+
+      scene.add(galaxyGroup);
+
+      return { stars, galaxyGroup };
+    }
+
+    const cosmos = createStarfieldAndGalaxies();
+
+    // Yoritish (3D obyektlar uchun yordamchi yorug'lik)
+    const ambientLight = new THREE.AmbientLight(0x1e293b, 0.8);
+    scene.add(ambientLight);
+
+    const corePointLight = new THREE.PointLight(0x00d9ff, 2.2, 60);
+    blackHoleGroup.add(corePointLight);
+
+    // =========================================================================
+    // 8. PARAMETRLARNI SAHNAGA VA INTERFEYSGA QO'LLASH
+    // =========================================================================
+    function getEffectiveValues() {
+      const preset = BLACK_HOLE_TYPES[state.type] || BLACK_HOLE_TYPES.stellar;
+      return {
+        preset,
+        effectiveMass: state.mass * preset.massMultiplier,
+        effectiveGravity: state.gravity * preset.gravityMultiplier,
+        effectiveDiskSpeed: state.diskSpeed * preset.diskSpeedMultiplier,
+        effectiveLuminosity: state.luminosity * preset.luminosityMultiplier,
+        effectiveJetEnergy: state.jetEnergy * preset.jetEnergyMultiplier,
+      };
+    }
+
+    function updateBlackHoleTypeCard() {
+      const preset = BLACK_HOLE_TYPES[state.type] || BLACK_HOLE_TYPES.stellar;
+
+      ui.typeButtons.forEach((btn) => {
+        const isSelected = btn.getAttribute('data-bh-type') === state.type;
+        btn.classList.toggle('selected', isSelected);
+      });
+
+      ui.hudBhType.textContent = preset.shortLabel;
+      ui.infoTitle.textContent = preset.title;
+      ui.infoBadge.textContent = preset.badge;
+      ui.infoDesc.textContent = preset.description;
+      ui.infoTemp.textContent = preset.tempText;
+
+      // Massa va Schwarzschild radiusini foydalanuvchi massa slideriga mos dinamik ko'rsatish
+      if (state.type === 'stellar') {
+        const mSolar = (10.0 * state.mass).toFixed(1);
+        const rsKm = (29.5 * state.mass).toFixed(1);
+        ui.infoMass.textContent = `${mSolar} M☉`;
+        ui.infoRadius.textContent = `${rsKm} km`;
+        ui.hudSchwarzschild.textContent = `${rsKm} km`;
+      } else if (state.type === 'supermassive') {
+        const mMillion = (4.3 * state.mass).toFixed(2);
+        const rMillionKm = (12.7 * state.mass).toFixed(1);
+        ui.infoMass.textContent = `${mMillion}×10⁶ M☉`;
+        ui.infoRadius.textContent = `${rMillionKm} mln km`;
+        ui.hudSchwarzschild.textContent = `${rMillionKm}M km`;
+      } else if (state.type === 'intermediate') {
+        const mInt = Math.round(5000 * state.mass);
+        const rIntKm = Math.round(14750 * state.mass);
+        ui.infoMass.textContent = `${mInt.toLocaleString()} M☉`;
+        ui.infoRadius.textContent = `${rIntKm.toLocaleString()} km`;
+        ui.hudSchwarzschild.textContent = `${rIntKm.toLocaleString()} km`;
+      } else {
+        ui.infoMass.textContent = `~10¹⁵ g (×${state.mass.toFixed(2)})`;
+        ui.infoRadius.textContent = `~1.5 fm`;
+        ui.hudSchwarzschild.textContent = `1.5 fm`;
+      }
+    }
+
+    function applySimulationStateToScene() {
+      const {
+        preset,
+        effectiveMass,
+        effectiveGravity,
+        effectiveDiskSpeed,
+        effectiveLuminosity,
+        effectiveJetEnergy,
+      } = getEffectiveValues();
+
+      // 1. Qora tuynuk massasi -> Hodisalar gorizonti va akkretsion disk o'lchami
+      const bhScale = THREE.MathUtils.clamp(Math.pow(effectiveMass, 0.42), 0.55, 1.85);
+      eventHorizonMesh.scale.setScalar(bhScale);
+      lensingMesh.scale.setScalar(bhScale);
+      accretionDiskMesh.scale.setScalar(0.75 + bhScale * 0.34);
+      lensHaloMesh.scale.setScalar(0.78 + bhScale * 0.32);
+
+      // 2. Zarrachalar soni
+      const clampedParticles = THREE.MathUtils.clamp(Math.round(state.particleCount), 500, MAX_PARTICLES);
+      particlesGeo.setDrawRange(0, clampedParticles);
+
+      // 3. Shader uniformlarini darhol yangilash
+      diskMat.uniforms.uDiskSpeed.value = effectiveDiskSpeed;
+      diskMat.uniforms.uLuminosity.value = effectiveLuminosity;
+      diskMat.uniforms.uGravity.value = effectiveGravity;
+      diskMat.uniforms.uInnerColor.value.lerp(preset.diskInnerColor, 0.35);
+      diskMat.uniforms.uMidColor.value.lerp(preset.diskMidColor, 0.35);
+      diskMat.uniforms.uOuterColor.value.lerp(preset.diskOuterColor, 0.35);
+
+      lensingMat.uniforms.uGravity.value = effectiveGravity;
+      lensingMat.uniforms.uLuminosity.value = effectiveLuminosity;
+      lensingMat.uniforms.uLensingColor.value.copy(preset.lensingColor);
+
+      lensHaloMat.uniforms.uGravity.value = effectiveGravity;
+      lensHaloMat.uniforms.uLuminosity.value = effectiveLuminosity;
+
+      jetMat.uniforms.uJetEnergy.value = effectiveJetEnergy;
+      jetMat.uniforms.uLuminosity.value = effectiveLuminosity;
+      jetMat.uniforms.uJetColor.value.copy(preset.jetColor);
+
+      // Jet uzunligi va kengligi energiyaga bog'liq
+      const jetLengthScale = THREE.MathUtils.clamp(0.45 + effectiveJetEnergy * 0.72, 0.15, 2.2);
+      const jetWidthScale = THREE.MathUtils.clamp(0.65 + effectiveJetEnergy * 0.35, 0.35, 1.55);
+      northJetMesh.scale.set(jetWidthScale, jetLengthScale, jetWidthScale);
+      southJetMesh.scale.set(jetWidthScale, jetLengthScale, jetWidthScale);
+      northJetMesh.visible = effectiveJetEnergy > 0.02;
+      southJetMesh.visible = effectiveJetEnergy > 0.02;
+
+      // Yorug'lik intensivligi
+      corePointLight.intensity = effectiveLuminosity * 2.1;
+      particlesMat.opacity = THREE.MathUtils.clamp(0.45 + effectiveLuminosity * 0.35, 0.25, 1.0);
+
+      // Slider qiymat matnlarini yangilash
+      ui.values.mass.textContent = `${state.mass.toFixed(2)}×`;
+      ui.values.gravity.textContent = `${state.gravity.toFixed(2)}g`;
+      ui.values.diskSpeed.textContent = `${state.diskSpeed.toFixed(2)}×`;
+      ui.values.luminosity.textContent = `${state.luminosity.toFixed(2)}`;
+      ui.values.particles.textContent = `${clampedParticles.toLocaleString()}`;
+      ui.values.jetEnergy.textContent = `${state.jetEnergy.toFixed(2)}`;
+      ui.values.camDistance.textContent = `${state.cameraDistance.toFixed(1)}`;
+      ui.values.simSpeed.textContent = `${state.simSpeed.toFixed(2)}×`;
+
+      controls.autoRotate = state.autoRotate;
+      ui.camButtons.autoRotate.classList.toggle('active', state.autoRotate);
+
+      updateBlackHoleTypeCard();
+    }
+
+    function syncSlidersFromState() {
+      ui.sliders.mass.value = state.mass;
+      ui.sliders.gravity.value = state.gravity;
+      ui.sliders.diskSpeed.value = state.diskSpeed;
+      ui.sliders.luminosity.value = state.luminosity;
+      ui.sliders.particles.value = state.particleCount;
+      ui.sliders.jetEnergy.value = state.jetEnergy;
+      ui.sliders.camDistance.value = state.cameraDistance;
+      ui.sliders.simSpeed.value = state.simSpeed;
+    }
+
+    // =========================================================================
+    // 9. KAMERA BOSHQARUV TUGMALARI (OLD, ORQA, YUQORI, YON, YAQINLASHTIRISH...)
+    // =========================================================================
+    function setCameraView(directionVec, desiredDistance = state.cameraDistance) {
+      const clampedDist = THREE.MathUtils.clamp(
+        desiredDistance,
+        controls.minDistance,
+        controls.maxDistance
+      );
+      state.cameraDistance = clampedDist;
+      isSyncingDistanceSlider = true;
+      ui.sliders.camDistance.value = clampedDist.toFixed(1);
+      ui.values.camDistance.textContent = clampedDist.toFixed(1);
+      isSyncingDistanceSlider = false;
+
+      const dir = directionVec.clone().normalize();
+      cameraAnimTargetLook.set(0, 0, 0);
+      cameraAnimTargetPos = dir.multiplyScalar(clampedDist);
+    }
+
+    ui.camButtons.front.addEventListener('click', () => {
+      setCameraView(new THREE.Vector3(0, 0.22, 1), state.cameraDistance);
+    });
+
+    ui.camButtons.back.addEventListener('click', () => {
+      setCameraView(new THREE.Vector3(0, 0.22, -1), state.cameraDistance);
+    });
+
+    ui.camButtons.top.addEventListener('click', () => {
+      setCameraView(new THREE.Vector3(0, 1, 0.08), state.cameraDistance);
+    });
+
+    ui.camButtons.side.addEventListener('click', () => {
+      setCameraView(new THREE.Vector3(1, 0.18, 0), state.cameraDistance);
+    });
+
+    ui.camButtons.approach.addEventListener('click', () => {
+      // Hozirgi yo'nalish bo'yicha qora tuynukka yaqinlashish
+      const currentOffset = camera.position.clone().sub(controls.target);
+      if (currentOffset.lengthSq() < 0.001) currentOffset.set(0, 0.2, 1);
+      const nextDist = Math.max(controls.minDistance + 0.6, currentOffset.length() - 5.5);
+      setCameraView(currentOffset, nextDist);
+    });
+
+    ui.camButtons.autoRotate.addEventListener('click', () => {
+      state.autoRotate = !state.autoRotate;
+      controls.autoRotate = state.autoRotate;
+      ui.camButtons.autoRotate.classList.toggle('active', state.autoRotate);
+    });
+
+    ui.camButtons.reset.addEventListener('click', () => {
+      state.cameraDistance = DEFAULT_PARAMS.cameraDistance;
+      state.autoRotate = DEFAULT_PARAMS.autoRotate;
+      syncSlidersFromState();
+      applySimulationStateToScene();
+      setCameraView(new THREE.Vector3(0, 0.26, 1), DEFAULT_PARAMS.cameraDistance);
+    });
+
+    // =========================================================================
+    // 10. SLIDERLAR, TURLAR VA TO'LIQ EKRAN / MODAL HODISALARI
+    // =========================================================================
+    ui.typeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selectedType = btn.getAttribute('data-bh-type');
+        if (!BLACK_HOLE_TYPES[selectedType]) return;
+        state.type = selectedType;
+        const preset = BLACK_HOLE_TYPES[selectedType];
+
+        // Tur tanlanganda disk ranglarini darhol yangilash
+        diskMat.uniforms.uInnerColor.value.copy(preset.diskInnerColor);
+        diskMat.uniforms.uMidColor.value.copy(preset.diskMidColor);
+        diskMat.uniforms.uOuterColor.value.copy(preset.diskOuterColor);
+
+        applySimulationStateToScene();
+      });
+    });
+
+    ui.sliders.mass.addEventListener('input', (e) => {
+      state.mass = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.gravity.addEventListener('input', (e) => {
+      state.gravity = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.diskSpeed.addEventListener('input', (e) => {
+      state.diskSpeed = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.luminosity.addEventListener('input', (e) => {
+      state.luminosity = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.particles.addEventListener('input', (e) => {
+      state.particleCount = parseInt(e.target.value, 10);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.jetEnergy.addEventListener('input', (e) => {
+      state.jetEnergy = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    ui.sliders.camDistance.addEventListener('input', (e) => {
+      if (isSyncingDistanceSlider) return;
+      const dist = parseFloat(e.target.value);
+      state.cameraDistance = dist;
+      ui.values.camDistance.textContent = dist.toFixed(1);
+
+      const offset = camera.position.clone().sub(controls.target);
+      if (offset.lengthSq() < 0.001) offset.set(0, 0.2, 1);
+      offset.normalize().multiplyScalar(dist);
+      cameraAnimTargetPos = offset.add(controls.target);
+    });
+
+    ui.sliders.simSpeed.addEventListener('input', (e) => {
+      state.simSpeed = parseFloat(e.target.value);
+      applySimulationStateToScene();
+    });
+
+    // Parametrlarni tiklash tugmasi
+    ui.btnResetParams.addEventListener('click', () => {
+      Object.assign(state, DEFAULT_PARAMS);
+      const preset = BLACK_HOLE_TYPES[state.type];
+      diskMat.uniforms.uInnerColor.value.copy(preset.diskInnerColor);
+      diskMat.uniforms.uMidColor.value.copy(preset.diskMidColor);
+      diskMat.uniforms.uOuterColor.value.copy(preset.diskOuterColor);
+      syncSlidersFromState();
+      applySimulationStateToScene();
+      setCameraView(new THREE.Vector3(0, 0.26, 1), DEFAULT_PARAMS.cameraDistance);
+    });
+
+    // To'liq ekran (Fullscreen) rejimi
+    function updateFullscreenUI() {
+      const isFs = Boolean(document.fullscreenElement);
+      ui.fullscreenLabel.textContent = isFs ? 'Chiqish' : 'To‘liq ekran';
+      ui.btnFullscreen.classList.toggle('active', isFs);
+    }
+
+    ui.btnFullscreen.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        console.warn('To‘liq ekran rejimiga o‘tishda xatolik:', err);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', updateFullscreenUI);
+
+    // Mobil boshqaruv paneli (Drawer)
+    function setDrawerOpen(open) {
+      ui.sidebar.classList.toggle('drawer-open', open);
+      ui.sidebar.classList.toggle('drawer-closed', !open);
+      ui.btnToggleDrawer.setAttribute('aria-expanded', String(open));
+    }
+
+    ui.btnToggleDrawer.addEventListener('click', () => {
+      const isOpen = ui.sidebar.classList.contains('drawer-open');
+      setDrawerOpen(!isOpen);
+    });
+
+    ui.btnCloseDrawerMobile.addEventListener('click', () => {
+      setDrawerOpen(false);
+    });
+
+    // Fizika va Ma'lumot Modal oynasi
+    function togglePhysicsModal(show) {
+      ui.physicsModal.classList.toggle('hidden', !show);
+      ui.physicsModal.classList.toggle('flex', show);
+    }
+
+    ui.btnPhysicsModal.addEventListener('click', () => togglePhysicsModal(true));
+    ui.btnCloseModal.addEventListener('click', () => togglePhysicsModal(false));
+    ui.btnModalOk.addEventListener('click', () => togglePhysicsModal(false));
+    ui.physicsModal.addEventListener('click', (e) => {
+      if (e.target === ui.physicsModal) togglePhysicsModal(false);
+    });
+
+    // =========================================================================
+    // 11. RESPONSIVE O'LCHAM MOSLASHUVI (WINDOW RESIZE)
+    // =========================================================================
+    function handleResize() {
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    // =========================================================================
+    // 12. ASOSIY ANIMATSIYA TSIKLI (RENDER LOOP)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let elapsedSimTime = 0;
+    let fpsFrames = 0;
+    let fpsLastTime = performance.now();
+
+    function updateParticles(dt, effectiveGravity) {
+      const activeCount = THREE.MathUtils.clamp(Math.round(state.particleCount), 500, MAX_PARTICLES);
+      const bhScale = eventHorizonMesh.scale.x;
+      const horizonCutoff = 2.25 * bhScale;
+
+      for (let i = 0; i < activeCount; i++) {
+        const m = particleMeta[i];
+        // Gravitatsiya kuchiga qarab burchak tezligi va ichkariga tortilish
+        const gravityFactor = Math.pow(Math.max(m.radius, 2.0), -1.35) * (7.5 * effectiveGravity);
+        m.theta += (m.speed + gravityFactor * 0.14) * dt;
+        m.radius -= m.infallRate * effectiveGravity * dt * (4.2 / Math.max(m.radius * 0.25, 0.6));
+        m.y *= Math.pow(0.96, dt * 10);
+
+        if (m.radius <= horizonCutoff) {
+          resetParticle(i, false);
+        } else {
+          writeParticlePosition(i);
+        }
+      }
+
+      particlesGeo.attributes.position.needsUpdate = true;
+      particlesGeo.attributes.color.needsUpdate = true;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const rawDelta = Math.min(clock.getDelta(), 0.05);
+      const simDelta = rawDelta * state.simSpeed;
+      elapsedSimTime += simDelta;
+
+      const { effectiveGravity } = getEffectiveValues();
+
+      // Shader vaqtlarini yangilash
+      diskMat.uniforms.uTime.value = elapsedSimTime;
+      lensingMat.uniforms.uTime.value = elapsedSimTime;
+      lensHaloMat.uniforms.uTime.value = elapsedSimTime;
+      jetMat.uniforms.uTime.value = elapsedSimTime;
+
+      // Gravitatsion linzalanish halqasi kameraga qarab yengil yo'naladi
+      lensHaloMesh.quaternion.copy(camera.quaternion);
+
+      // Zarrachalar harakati
+      if (simDelta > 0) {
+        updateParticles(simDelta, effectiveGravity);
+      }
+
+      // Fon yulduzlari va galaktikalar sekin aylanishi
+      cosmos.stars.rotation.y += rawDelta * 0.012 * Math.max(state.simSpeed, 0.2);
+      cosmos.galaxyGroup.rotation.y -= rawDelta * 0.018 * Math.max(state.simSpeed, 0.2);
+
+      // Silliq kamera o'tishi (agar tugma yoki masofa slideri bosilgan bo'lsa)
+      if (cameraAnimTargetPos) {
+        camera.position.lerp(cameraAnimTargetPos, 1 - Math.exp(-rawDelta * 6.5));
+        controls.target.lerp(cameraAnimTargetLook, 1 - Math.exp(-rawDelta * 6.5));
+
+        if (camera.position.distanceTo(cameraAnimTargetPos) < 0.06) {
+          camera.position.copy(cameraAnimTargetPos);
+          cameraAnimTargetPos = null;
+        }
+      }
+
+      controls.update();
+
+      // Joriy kamera masofasini HUD va slider bilan sinxronlash
+      const currentDist = camera.position.distanceTo(controls.target);
+      state.cameraDistance = currentDist;
+      ui.hudCamDist.textContent = `${currentDist.toFixed(1)} r`;
+
+      if (!cameraAnimTargetPos) {
+        isSyncingDistanceSlider = true;
+        ui.sliders.camDistance.value = currentDist.toFixed(1);
+        ui.values.camDistance.textContent = currentDist.toFixed(1);
+        isSyncingDistanceSlider = false;
+      }
+
+      // FPS hisoblagichi
+      fpsFrames++;
+      const now = performance.now();
+      if (now - fpsLastTime >= 500) {
+        const fps = Math.round((fpsFrames * 1000) / (now - fpsLastTime));
+        ui.hudFps.textContent = String(fps);
+        fpsFrames = 0;
+        fpsLastTime = now;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Dastlabki holatni ishga tushirish
+    syncSlidersFromState();
+    applySimulationStateToScene();
+    handleResize();
+    animate();
+  </script>
+</body>
+</html>
